@@ -251,6 +251,7 @@
         <a class="link" href="#gallery">Gallery</a>
         <a class="link" href="#location">Location</a>
         <a class="link" href="#faq">FAQ</a>
+        <a class="link" href="contact.html">Contact</a>
         <a class="nav-phone" href="tel:+917756031710">&#9742; 7756031710</a>
       </nav>
       <button class="burger" id="burger" aria-label="Open menu">&#9776;</button>
@@ -279,9 +280,12 @@
 
       <!-- LEAD FORM -->
       <div class="lead-card" id="enquire">
-        <form id="leadForm" novalidate>
+        <form id="leadForm" action="submit-lead.php" method="POST" novalidate>
           <h3>Get Best Price &amp; Free Site Visit</h3>
           <p class="price">2 BHK &bull; Ready to Move &bull; Jairamnagar, Dabolim</p>
+          <!-- Honeypot: hidden from real users, traps spam bots. Keep empty. -->
+          <input type="text" name="company" id="company" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;top:-9999px" aria-hidden="true" />
+          <input type="hidden" name="page" value="Home Page - Hero Enquiry Form" />
           <div class="field">
             <label for="name">Full Name*</label>
             <input type="text" id="name" name="name" placeholder="Your name" required />
@@ -308,9 +312,10 @@
           </div>
           <label class="consent">
             <input type="checkbox" id="consent" required />
-            <span>I authorise Prime Builders to contact me via call, SMS, email &amp; WhatsApp regarding this project. I agree to the <a href="#privacy" style="color:var(--orange)">Privacy Policy</a>.</span>
+            <span>I authorise Prime Builders to contact me via call, SMS, email &amp; WhatsApp regarding this project. I agree to the <a href="privacy.html" target="_blank" style="color:var(--orange)">Privacy Policy</a>.</span>
           </label>
-          <button type="submit" class="btn btn-primary">Enquire Now &rarr;</button>
+          <button type="submit" class="btn btn-primary" id="leadSubmit">Enquire Now &rarr;</button>
+          <p class="err" id="err-form" style="text-align:center;margin-top:10px">Something went wrong. Please try again.</p>
           <p class="form-note">100% privacy guaranteed. We never share your details.</p>
         </form>
         <div class="form-success" id="formSuccess">
@@ -510,7 +515,7 @@
           <img src="images/logo.jpeg" alt="Prime Builders logo" />
           <p><b style="color:#fff">Prime Builders</b><br/>Real Estate Promoters &amp; Developers</p>
           <p style="margin-top:10px">&#9742; <a href="tel:+917756031710">7756031710</a><br/>
-          &#128231; <a href="mailto:info@primebuilders.example">info@primebuilders.example</a></p>
+          &#128231; <a href="mailto:help@sanctify.in">help@sanctify.in</a></p>
         </div>
         <div>
           <h4>Quick Links</h4>
@@ -519,15 +524,16 @@
             <li><a href="#amenities">Amenities</a></li>
             <li><a href="#gallery">Gallery</a></li>
             <li><a href="#location">Location</a></li>
-            <li><a href="#faq">FAQ</a></li>
+            <li><a href="contact.html">Contact Us</a></li>
           </ul>
         </div>
         <div>
-          <h4>Project</h4>
+          <h4>Project &amp; Legal</h4>
           <ul>
-            <li>Prime Symphony</li>
-            <li>2 BHK &mdash; Ready to Move</li>
+            <li>Prime Symphony &mdash; 2 BHK</li>
             <li>Jairamnagar, Dabolim, Goa</li>
+            <li><a href="privacy.html">Privacy Policy</a></li>
+            <li><a href="terms.html">Terms &amp; Conditions</a></li>
             <li><a href="#enquire">Enquire Now</a></li>
           </ul>
         </div>
@@ -542,7 +548,7 @@
 
       <div class="legal">
         <span>&copy; <span id="year"></span> Prime Builders. All rights reserved.</span>
-        <span><a href="#privacy-policy">Privacy Policy</a> &nbsp;&bull;&nbsp; <a href="#privacy-policy">Terms &amp; Conditions</a></span>
+        <span><a href="privacy.html">Privacy Policy</a> &nbsp;&bull;&nbsp; <a href="terms.html">Terms &amp; Conditions</a> &nbsp;&bull;&nbsp; <a href="contact.html">Contact</a></span>
       </div>
     </div>
   </footer>
@@ -599,18 +605,39 @@
 
       if(!ok) return;
 
-      // ===== PLUG YOUR BACKEND / CRM ENDPOINT HERE =====
-      // Example:
-      // fetch('/api/lead', { method:'POST', headers:{'Content-Type':'application/json'},
-      //   body: JSON.stringify({ name:name.value, phone:phone.value, email:email.value,
-      //   intent: document.getElementById('intent').value }) });
+      // Submit to the PHP handler, which emails the enquiry to help@sanctify.in
+      var submitBtn = document.getElementById('leadSubmit');
+      var formErr = document.getElementById('err-form');
+      formErr.style.display = 'none';
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Sending...';
 
-      // Fire Google Ads conversion event
-      if (typeof reportLeadConversion === 'function') { reportLeadConversion(); }
-
-      // Show success state
-      form.style.display = 'none';
-      document.getElementById('formSuccess').style.display = 'block';
+      fetch(form.action, {
+        method: 'POST',
+        body: new FormData(form),
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+      })
+      .then(function(res){ return res.json().catch(function(){ return { success: res.ok }; }); })
+      .then(function(data){
+        if (data && data.success) {
+          // Fire Google Ads conversion event
+          if (typeof reportLeadConversion === 'function') { reportLeadConversion(); }
+          // Show success state
+          form.style.display = 'none';
+          document.getElementById('formSuccess').style.display = 'block';
+        } else {
+          formErr.textContent = (data && data.message) ? data.message : 'Something went wrong. Please call us at 7756031710.';
+          formErr.style.display = 'block';
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = 'Enquire Now &rarr;';
+        }
+      })
+      .catch(function(){
+        formErr.textContent = 'Network error. Please check your connection or call us at 7756031710.';
+        formErr.style.display = 'block';
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = 'Enquire Now &rarr;';
+      });
     });
   </script>
 </body>
